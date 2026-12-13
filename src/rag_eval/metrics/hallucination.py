@@ -8,6 +8,7 @@ than a proportional average suggests.
 """
 from typing import Any
 
+from ..utils.helpers import flatten_context
 from .base import BaseMetric, _judge_prompt
 
 
@@ -32,7 +33,7 @@ class HallucinationMetric(BaseMetric):
                 "deduction proportional to its share of the answer."
             ),
             fields={
-                "context": row.get("context", ""),
+                "context": flatten_context(row.get("context", "")),
                 "question": row.get("question", ""),
                 "answer": row.get("answer", ""),
             },
