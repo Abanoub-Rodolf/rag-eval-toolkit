@@ -1,11 +1,25 @@
 """Core RAG evaluation orchestrator."""
 import asyncio
 import logging
+import math
 from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
 _DEFAULT_CONCURRENCY = 20
+
+
+def _finite_score(value: Any) -> float:
+    """Return value as float, rejecting NaN and infinities.
+
+    An unguarded min(1.0, nan) clamp yields 1.0, so a non-finite score
+    must fail loudly here and be counted as a scoring error instead.
+    Runs before the cache write so a poisoned score is never persisted.
+    """
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"metric returned a non-finite score: {value!r}")
+    return number
 
 
 class RAGEvaluator:
@@ -93,11 +107,12 @@ class RAGEvaluator:
                 if self.cache:
                     cached = self.cache.get(metric.name, model_name, item)
                     if cached is not None:
-                        return cached
+                        return _finite_score(cached)
 
                 async with sem:
                     loop = asyncio.get_running_loop()
                     score = await loop.run_in_executor(None, metric.score, item, self.backend)
+                score = _finite_score(score)
 
                 if self.cache:
                     self.cache.set(metric.name, model_name, item, score)

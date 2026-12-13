@@ -43,6 +43,11 @@ class SemanticSimilarityMetric(BaseMetric):
 
     @staticmethod
     def _cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
+        if not (np.isfinite(vec1).all() and np.isfinite(vec2).all()):
+            raise BackendCapabilityError(
+                "embed() returned non-finite values (NaN or inf); "
+                "sample excluded from average."
+            )
         norm1 = np.linalg.norm(vec1)
         norm2 = np.linalg.norm(vec2)
         if norm1 == 0 or norm2 == 0:
