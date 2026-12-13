@@ -189,8 +189,8 @@ class MyMetric(BaseMetric):
         response = backend.generate(prompt)
         try:
             return max(0.0, min(1.0, float(response.strip())))
-        except ValueError:
-            return 0.0
+        except ValueError as exc:
+            raise ValueError("judge response had no parseable score") from exc
 ```
 
 ## Limitations
