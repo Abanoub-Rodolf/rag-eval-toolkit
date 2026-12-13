@@ -65,7 +65,7 @@ dataset = [
 
 results = evaluator.evaluate(dataset)
 print(results["averages"])
-# {'faithfulness': 0.92, 'hallucination': 0.95, 'groundedness': 0.88}
+# Illustrative values only; a real judge on this sample will differ.
 ```
 
 A sample that fails to score (backend error, or a judge response with no
@@ -74,6 +74,16 @@ Check `results["errors"]` for per-metric failure counts and
 `results["per_sample"]` for which samples came back `None`.
 
 ### CLI
+
+For local Ollama runs, pull the model first (`ollama pull llama3`); the
+examples below use the default `llama3` model. Create the dataset file
+the commands reference (JSONL, one object per line):
+
+```bash
+cat > data.jsonl <<'EOF'
+{"question": "What is RAG?", "context": "RAG stands for Retrieval-Augmented Generation. It retrieves relevant documents and uses them to ground LLM responses.", "answer": "RAG is a technique that retrieves documents to ground AI responses."}
+EOF
+```
 
 ```bash
 # Generate a config template
