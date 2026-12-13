@@ -3,8 +3,6 @@
 The documented contract (README, honest failure modes) is that a sample
 that fails to score is excluded from averages and counted in errors.
 """
-import pytest
-
 from rag_eval import RAGEvaluator
 from rag_eval.metrics.base import BaseMetric
 
