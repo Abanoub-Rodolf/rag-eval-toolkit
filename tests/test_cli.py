@@ -162,10 +162,13 @@ class TestRunCommand:
         assert os.path.exists(cache)
 
     def test_run_warns_on_scoring_errors(self, runner, dataset_file, tmp_path):
+        # Partial failure: one of the two default metrics scores, the other
+        # is excluded with a warning, and the run still exits 0. Total
+        # failure (nothing scores) exits 1; see test_cli_total_failure.py.
         out = str(tmp_path / "results.json")
         backend = MagicMock()
         backend.model = "test-model"
-        backend.generate.return_value = "not a score at all"
+        backend.generate.side_effect = ["not a score at all", "0.85"]
         with patch.dict("rag_eval.cli.BACKEND_MAP", {"openai": MagicMock(return_value=backend)}):
             result = runner.invoke(main, ["run", "--dataset", dataset_file, "--backend", "openai", "--output", out])
         assert result.exit_code == 0
