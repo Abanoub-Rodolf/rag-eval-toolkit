@@ -23,6 +23,10 @@ class RAGEvaluator:
         cache_path: Optional[str] = None,
         max_concurrency: int = _DEFAULT_CONCURRENCY,
     ) -> None:
+        if isinstance(max_concurrency, bool) or not isinstance(max_concurrency, int):
+            raise TypeError("max_concurrency must be an int")
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be at least 1")
         self.backend = backend
         self.metrics: list[Any] = []
         self._max_concurrency = max_concurrency
