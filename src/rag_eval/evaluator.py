@@ -162,18 +162,9 @@ class RAGEvaluator:
                     per_metric_scores[metric.name].append(None)
                     per_metric_errors[metric.name] += 1
                 else:
-                    try:
-                        value = float(res)
-                    except (TypeError, ValueError, OverflowError):
-                        logger.error(
-                            "Error scoring %s: non-numeric score %r",
-                            metric.name,
-                            res,
-                        )
-                        per_metric_scores[metric.name].append(None)
-                        per_metric_errors[metric.name] += 1
-                    else:
-                        per_metric_scores[metric.name].append(max(0.0, min(1.0, value)))
+                    # score_task returns only what _finite_score approved (a float) or
+                    # raises, so there is no non-numeric value left to convert here
+                    per_metric_scores[metric.name].append(max(0.0, min(1.0, res)))
                 idx += 1
 
         averages = {}
