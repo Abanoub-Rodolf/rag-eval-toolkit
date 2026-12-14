@@ -126,7 +126,13 @@ class RAGEvaluator:
                 if self.cache:
                     cached = self.cache.get(metric.name, model_name, item)
                     if cached is not None:
-                        return _finite_score(cached)
+                        try:
+                            return _finite_score(cached)
+                        except ValueError:
+                            # a poisoned entry (nan/inf) from an older release. Nothing
+                            # writes on failure, so failing here would repeat forever:
+                            # measure the row again and overwrite the key.
+                            logger.warning("dropping non-finite cached score for %s", metric.name)
 
                 async with sem:
                     loop = asyncio.get_running_loop()
