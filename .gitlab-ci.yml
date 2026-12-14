@@ -1,0 +1,43 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+default:
+  interruptible: true
+  tags:
+    - saas-linux-small-amd64
+  cache:
+    key:
+      files:
+        - pyproject.toml
+    paths:
+      - .cache/pip
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+stages:
+  - test
+
+lint:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - python -m pip install --upgrade pip
+    - pip install -e ".[dev]"
+    - ruff check src tests
+
+.test:
+  stage: test
+  script:
+    - python -m pip install --upgrade pip
+    - pip install -e ".[dev]"
+    - pytest tests/ -q
+
+test-3.11:
+  extends: .test
+  image: python:3.11-slim
+
+test-3.12:
+  extends: .test
+  image: python:3.12-slim
