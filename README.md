@@ -75,9 +75,11 @@ Check `results["errors"]` for per-metric failure counts and
 
 ### CLI
 
-For local Ollama runs, pull the model first (`ollama pull llama3`); the
-examples below use the default `llama3` model. Create the dataset file
-the commands reference (JSONL, one object per line):
+For local Ollama runs, pull the model first (`ollama pull llama3`). The flag
+examples below ask for it with `--backend ollama --model llama3`. The
+`--config` example runs the file `rag-eval init` wrote, which is
+`backend: openai` and `model: gpt-5.1`; edit it for a local run. Create the
+dataset file the commands reference (JSONL, one object per line):
 
 ```bash
 cat > data.jsonl <<'EOF'
