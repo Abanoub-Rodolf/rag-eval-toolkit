@@ -49,7 +49,12 @@ def test_run_exits_1_when_every_sample_fails(tmp_path):
 def test_run_still_exits_0_when_some_samples_score(tmp_path):
     out = str(tmp_path / "results.json")
     backend = _backend("0.85")
-    backend.generate.side_effect = ["unparseable judge reply", "0.85"]
+    # 2 rows x 2 default metrics = 4 calls, so one value per call: a short
+    # side_effect raises StopIteration inside a worker thread, and on Python
+    # 3.11 and older asyncio cannot raise that into a Future (set_exception
+    # raises TypeError, the future stays pending, gather never returns), so the
+    # suite hung instead of failing.
+    backend.generate.side_effect = ["unparseable judge reply", "0.85", "0.85", "0.85"]
     with patch.dict(
         "rag_eval.cli.BACKEND_MAP", {"openai": MagicMock(return_value=backend)}
     ):
