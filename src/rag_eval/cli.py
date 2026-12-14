@@ -276,7 +276,7 @@ def reliability(config, dataset, backend, model, base_url, runs):
 
     # same rule as `run`: nothing measured is a failure, not a table of dashes
     if not any(stats["samples_measured"] for stats in report_data["metrics"].values()):
-        console.print("[red]error:[/red] no sample scored in any run; reliability not measured")
+        console.print("[red]error:[/red] no sample scored in at least two runs; reliability not measured")
         sys.exit(1)
 
 

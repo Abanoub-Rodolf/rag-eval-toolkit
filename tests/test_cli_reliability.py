@@ -37,7 +37,7 @@ def test_reliability_exits_1_when_nothing_was_measured(tmp_path):
     result = _invoke(tmp_path, "unparseable judge reply")
     assert result.exit_code == 1
     assert isinstance(result.exception, SystemExit)
-    assert "not measured" in result.output
+    assert "no sample scored in at least two runs" in result.output
 
 
 def test_reliability_exits_0_when_a_sample_scores(tmp_path):
