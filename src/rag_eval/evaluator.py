@@ -1,11 +1,40 @@
 """Core RAG evaluation orchestrator."""
 import asyncio
 import logging
+import math
 from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
 _DEFAULT_CONCURRENCY = 20
+
+
+def _finite_score(value: Any) -> float:
+    """Return value as float, rejecting NaN and infinities.
+
+    An unguarded min(1.0, nan) clamp yields 1.0, so a non-finite score
+    must fail loudly here and be counted as a scoring error instead.
+    Runs before the cache write so a poisoned score is never persisted.
+    """
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"metric returned a non-finite score: {value!r}")
+    return number
+
+
+def _call_score(metric: Any, item: dict[str, Any], backend: Any) -> float:
+    """Call ``metric.score`` off the event loop's thread.
+
+    asyncio cannot raise StopIteration into a Future: on Python 3.11 and older
+    ``Future.set_exception`` raises TypeError, the wrapping future stays pending
+    and ``gather`` never returns, so one generator-bodied metric (``next()`` on an
+    empty iterator) hung the whole run instead of failing one sample. Converting
+    it here turns that into the counted scoring error every other failure gets.
+    """
+    try:
+        return metric.score(item, backend)
+    except StopIteration:
+        raise RuntimeError("metric.score raised StopIteration") from None
 
 
 class RAGEvaluator:
@@ -23,6 +52,10 @@ class RAGEvaluator:
         cache_path: Optional[str] = None,
         max_concurrency: int = _DEFAULT_CONCURRENCY,
     ) -> None:
+        if isinstance(max_concurrency, bool) or not isinstance(max_concurrency, int):
+            raise TypeError("max_concurrency must be an int")
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be at least 1")
         self.backend = backend
         self.metrics: list[Any] = []
         self._max_concurrency = max_concurrency
@@ -93,11 +126,18 @@ class RAGEvaluator:
                 if self.cache:
                     cached = self.cache.get(metric.name, model_name, item)
                     if cached is not None:
-                        return cached
+                        try:
+                            return _finite_score(cached)
+                        except ValueError:
+                            # a poisoned entry (nan/inf) from an older release. Nothing
+                            # writes on failure, so failing here would repeat forever:
+                            # measure the row again and overwrite the key.
+                            logger.warning("dropping non-finite cached score for %s", metric.name)
 
                 async with sem:
                     loop = asyncio.get_running_loop()
-                    score = await loop.run_in_executor(None, metric.score, item, self.backend)
+                    score = await loop.run_in_executor(None, _call_score, metric, item, self.backend)
+                score = _finite_score(score)
 
                 if self.cache:
                     self.cache.set(metric.name, model_name, item, score)
@@ -128,7 +168,9 @@ class RAGEvaluator:
                     per_metric_scores[metric.name].append(None)
                     per_metric_errors[metric.name] += 1
                 else:
-                    per_metric_scores[metric.name].append(max(0.0, min(1.0, float(res))))
+                    # score_task returns only what _finite_score approved (a float) or
+                    # raises, so there is no non-numeric value left to convert here
+                    per_metric_scores[metric.name].append(max(0.0, min(1.0, res)))
                 idx += 1
 
         averages = {}

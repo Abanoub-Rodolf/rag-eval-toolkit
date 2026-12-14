@@ -65,7 +65,7 @@ dataset = [
 
 results = evaluator.evaluate(dataset)
 print(results["averages"])
-# {'faithfulness': 0.92, 'hallucination': 0.95, 'groundedness': 0.88}
+# Illustrative values only; a real judge on this sample will differ.
 ```
 
 A sample that fails to score (backend error, or a judge response with no
@@ -74,6 +74,19 @@ Check `results["errors"]` for per-metric failure counts and
 `results["per_sample"]` for which samples came back `None`.
 
 ### CLI
+
+For local Ollama runs, pull the model first (`ollama pull llama3`). The flag
+examples below ask for it with `--backend ollama --model llama3`. The
+`--config` example runs the file `rag-eval init` wrote, which is
+`backend: openai` and `model: gpt-5.1`; edit it for a local run. Set
+`OPENAI_API_KEY` to run it as written, or change the backend to `ollama`. Create the
+dataset file the commands reference (JSONL, one object per line):
+
+```bash
+cat > data.jsonl <<'EOF'
+{"question": "What is RAG?", "context": "RAG stands for Retrieval-Augmented Generation. It retrieves relevant documents and uses them to ground LLM responses.", "answer": "RAG is a technique that retrieves documents to ground AI responses."}
+EOF
+```
 
 ```bash
 # Generate a config template
@@ -189,8 +202,8 @@ class MyMetric(BaseMetric):
         response = backend.generate(prompt)
         try:
             return max(0.0, min(1.0, float(response.strip())))
-        except ValueError:
-            return 0.0
+        except ValueError as exc:
+            raise ValueError("judge response had no parseable score") from exc
 ```
 
 ## Limitations

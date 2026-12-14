@@ -1,6 +1,6 @@
 """rag-eval-toolkit: RAG evaluation with readable LLM-judge prompts."""
 
-__version__ = "3.0.0"
+__version__ = "3.0.1"
 
 from rag_eval.backends import (
     AnthropicBackend,
