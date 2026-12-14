@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rag-eval-toolkit"
-version = "3.0.0"
+version = "3.0.1"
 description = "RAG evaluation toolkit with readable LLM-judge prompts and local-first (Ollama) support."
 readme = "README.md"
 authors = [{ name = "Abanoub Rodolf Boctor", email = "abanoub.rodolf@gmail.com" }]
