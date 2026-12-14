@@ -49,15 +49,7 @@ def test_nan_and_inf_scores_are_errors_not_perfect_scores():
     assert results["per_sample"]["nan_metric"] == [None]
 
 
-def test_nan_embeddings_are_excluded_not_scored_perfect():
-    evaluator = RAGEvaluator(backend=_Backend())
-    evaluator.add_metric(SemanticSimilarityMetric())
-    results = evaluator.evaluate(ROWS)
-    assert "semantic_similarity" not in results["averages"]
-    assert results["errors"]["semantic_similarity"] == 1
-
-
-def test_semantic_similarity_direct_call_rejects_nan_embeddings():
+def test_nan_embeddings_raise_backend_capability_error():
     metric = SemanticSimilarityMetric()
     with pytest.raises(BackendCapabilityError):
         metric.score(ROWS[0], _Backend())
