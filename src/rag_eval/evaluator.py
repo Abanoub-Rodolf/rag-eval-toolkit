@@ -22,6 +22,21 @@ def _finite_score(value: Any) -> float:
     return number
 
 
+def _call_score(metric: Any, item: dict[str, Any], backend: Any) -> float:
+    """Call ``metric.score`` off the event loop's thread.
+
+    asyncio cannot raise StopIteration into a Future: on Python 3.11 and older
+    ``Future.set_exception`` raises TypeError, the wrapping future stays pending
+    and ``gather`` never returns, so one generator-bodied metric (``next()`` on an
+    empty iterator) hung the whole run instead of failing one sample. Converting
+    it here turns that into the counted scoring error every other failure gets.
+    """
+    try:
+        return metric.score(item, backend)
+    except StopIteration:
+        raise RuntimeError("metric.score raised StopIteration") from None
+
+
 class RAGEvaluator:
     """Orchestrates RAG pipeline evaluation across one or more metrics.
 
@@ -115,7 +130,7 @@ class RAGEvaluator:
 
                 async with sem:
                     loop = asyncio.get_running_loop()
-                    score = await loop.run_in_executor(None, metric.score, item, self.backend)
+                    score = await loop.run_in_executor(None, _call_score, metric, item, self.backend)
                 score = _finite_score(score)
 
                 if self.cache:
