@@ -5,8 +5,6 @@ workflow:
 
 default:
   interruptible: true
-  tags:
-    - saas-linux-small-amd64
   cache:
     key:
       files:
