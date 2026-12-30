@@ -2,6 +2,11 @@
 
 All notable changes to rag-eval-toolkit are documented here.
 
+## [3.0.1] - 2026-12-14
+
+### Changed
+- `run` and `reliability` exit 1 when nothing scores, and cached scores from older versions are measured again: cache keys now carry a prompt format version, and poisoned cache entries are re-measured instead of reused.
+
 ## [3.0.0] - 2026-08-22
 
 ### Changed (breaking)

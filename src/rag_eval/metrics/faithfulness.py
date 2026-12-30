@@ -8,6 +8,7 @@ for one LLM call per sample instead of two.
 """
 from typing import Any
 
+from ..utils.helpers import flatten_context
 from .base import BaseMetric, _judge_prompt
 
 
@@ -32,7 +33,7 @@ class FaithfulnessMetric(BaseMetric):
                 "faithfulness, even if the claim happens to be true."
             ),
             fields={
-                "context": row.get("context", ""),
+                "context": flatten_context(row.get("context", "")),
                 "question": row.get("question", ""),
                 "answer": row.get("answer", ""),
             },

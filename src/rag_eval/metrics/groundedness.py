@@ -7,6 +7,7 @@ familiar name and framing.
 """
 from typing import Any
 
+from ..utils.helpers import flatten_context
 from .base import BaseMetric, _judge_prompt
 
 
@@ -31,7 +32,7 @@ class GroundednessMetric(BaseMetric):
                 "(neither entailed nor contradicted)."
             ),
             fields={
-                "context": row.get("context", ""),
+                "context": flatten_context(row.get("context", "")),
                 "answer": row.get("answer", ""),
             },
             score_meaning=(

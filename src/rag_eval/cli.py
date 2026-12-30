@@ -77,6 +77,10 @@ def _setup_run(config, dataset, backend, model, cache_path, base_url=None):
             console.print(f"[red]error:[/red] could not parse YAML config: {exc}")
             raise _SetupError from exc
 
+    if not isinstance(cfg, dict):
+        console.print("[red]error:[/red] config must be a YAML mapping, not a list or scalar")
+        raise _SetupError
+
     dataset_path = dataset or cfg.get("dataset")
     backend_name = backend or cfg.get("backend", "openai")
     model_name = model or cfg.get("model")
@@ -212,6 +216,10 @@ def run(config, dataset, backend, model, output, cache_path, base_url, report):
         sys.exit(1)
     console.print(f"Results saved to [bold]{output_path}[/bold]")
 
+    if not results["averages"]:
+        console.print("[red]error:[/red] every sample failed to score; no averages measured")
+        sys.exit(1)
+
     if report or cfg.get("report"):
         base, _ = os.path.splitext(output_path)
         report_path = base + ".html"
@@ -265,6 +273,11 @@ def reliability(config, dataset, backend, model, base_url, runs):
             str(stats["samples_measured"]),
         )
     console.print(table)
+
+    # same rule as `run`: nothing measured is a failure, not a table of dashes
+    if not any(stats["samples_measured"] for stats in report_data["metrics"].values()):
+        console.print("[red]error:[/red] no sample scored in at least two runs; reliability not measured")
+        sys.exit(1)
 
 
 @main.command()

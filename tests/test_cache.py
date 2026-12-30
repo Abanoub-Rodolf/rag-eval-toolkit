@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 
 import pytest
@@ -49,3 +51,29 @@ def test_overwrite():
     c.set("faithfulness", "m", row, 0.5)
     c.set("faithfulness", "m", row, 0.9)
     assert c.get("faithfulness", "m", row) == pytest.approx(0.9)
+
+
+def test_key_carries_a_format_version():
+    # a score is served without calling the metric, so entries written by an older
+    # release are still "correct" to the cache even when the judged prompt changed
+    # (the list-context fix did). The key names its format so those are re-measured.
+    c = EvaluationCache(DB)
+    row = {"question": "q", "context": "c", "answer": "a"}
+    legacy = hashlib.sha256(
+        json.dumps(
+            {
+                "metric": "faithfulness",
+                "model": "m",
+                "data": {
+                    "question": "q",
+                    "context": "c",
+                    "answer": "a",
+                    "ground_truth": None,
+                },
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    c._conn.execute("INSERT INTO cache (key, value) VALUES (?, ?)", (legacy, "0.9"))
+    c._conn.commit()
+    assert c.get("faithfulness", "m", row) is None

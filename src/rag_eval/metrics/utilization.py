@@ -1,6 +1,7 @@
 """Context utilization metric -- measures how much retrieved context was used in the answer."""
 from typing import Any
 
+from ..utils.helpers import flatten_context
 from .base import BaseMetric, _judge_prompt
 
 
@@ -24,7 +25,7 @@ class ContextUtilizationMetric(BaseMetric):
             ),
             fields={
                 "question": row.get("question", ""),
-                "context": row.get("context", ""),
+                "context": flatten_context(row.get("context", "")),
                 "answer": row.get("answer", ""),
             },
             score_meaning=(

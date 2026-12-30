@@ -7,6 +7,11 @@ from typing import Any, Optional
 
 from .helpers import flatten_context
 
+# Bump when a change to a judge prompt or to the key itself makes scores written
+# by an older release wrong. A cached score is served without calling the metric,
+# so without this an upgraded install keeps the old verdicts forever.
+_KEY_FORMAT = 2
+
 
 class EvaluationCache:
     """Persistent cache for per-sample metric scores.
@@ -33,6 +38,7 @@ class EvaluationCache:
     def _key(self, metric_name: str, model_name: str, row: dict[str, Any]) -> str:
         context = flatten_context(row.get("context", ""))
         payload = {
+            "v": _KEY_FORMAT,
             "metric": metric_name,
             "model": model_name,
             "data": {
